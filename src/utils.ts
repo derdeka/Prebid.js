@@ -7,6 +7,8 @@ import * as logging from './utils/logging.js';
 import * as debug from './utils/debug.js';
 import { sendPixel, sendPolitePixel, writeHtmlIntoIframe } from './utils/pixels.js';
 import { getUnknownCallerReferrerPolicy } from './activities/pageDetail.js';
+import type { Size } from './types/common.d.ts';
+import type { AnyFunction } from './types/functions.d.ts';
 
 export const deepAccess: (obj: any, path: string | ReadonlyArray<string | number>, def?: any) => any = dlv;
 export { dset as deepSetValue } from 'dset';
@@ -101,7 +103,7 @@ export function transformAdServerTargetingObj(targeting: Record<string, any>): s
 /**
  * Parse a GPT-Style general size Array like `[[300, 250]]` or `"300x250,970x90"` into an array of width, height tuples `[[300, 250]]` or '[[300,250], [970,90]]'
  */
-export function sizesToSizeTuples(sizes: string | number[] | number[][] | unknown): [number, number][] {
+export function sizesToSizeTuples(sizes: unknown): Size[] {
   if (typeof sizes === 'string') {
     // multiple sizes will be comma-separated
     return sizes
@@ -127,7 +129,7 @@ export function parseSizesInput(sizeObj: string | number[] | number[][]): string
   return sizesToSizeTuples(sizeObj).map(sizeTupleToSizeString);
 }
 
-export function sizeTupleToSizeString(size: [number, number]): string {
+export function sizeTupleToSizeString(size: Size): string {
   return size[0] + 'x' + size[1];
 }
 
@@ -139,7 +141,7 @@ export function parseGPTSingleSizeArray(singleSize: number[]): string | undefine
   }
 }
 
-export function sizeTupleToRtbSize(size: [number, number]): { w: number; h: number } {
+export function sizeTupleToRtbSize(size: Size): { w: number; h: number } {
   return { w: size[0], h: size[1] };
 }
 
@@ -151,7 +153,7 @@ export function parseGPTSingleSizeArrayToRtbSize(singleSize: number[]): { w: num
   }
 }
 
-function isValidGPTSingleSize(singleSize: unknown): singleSize is [number, number] {
+function isValidGPTSingleSize(singleSize: unknown): singleSize is Size {
   // if we aren't exactly 2 items in this array, it is invalid
   return isArray(singleSize) && singleSize.length === 2 && (!isNaN(singleSize[0]) && !isNaN(singleSize[1]));
 }
@@ -225,7 +227,7 @@ export const createIframe = (() => {
     frameBorder: '0',
     allowtransparency: 'true'
   };
-  return (doc: Document, attrs: Record<string, any>, style: Record<string, string> = {}) => {
+  return (doc: Document, attrs: Record<string, any>, style: Record<string, string> = {}): HTMLIFrameElement => {
     const f = doc.createElement('iframe');
     Object.assign(f, Object.assign({}, DEFAULTS, attrs));
     Object.assign(f.style, style);
@@ -233,7 +235,7 @@ export const createIframe = (() => {
   };
 })();
 
-export function createInvisibleIframe(doc: Document = document, attrs = {}, style = {}): HTMLIFrameElement {
+export function createInvisibleIframe(doc: Document = document, attrs: Record<string, any> = {}, style: Record<string, string> = {}): HTMLIFrameElement {
   return createIframe(doc, {
     id: getUniqueIdentifierStr(),
     width: 0,
@@ -457,10 +459,12 @@ const MACRO = /\$\{([^}#$&+,/:;=?@]+)\}/g;
  * @param url
  * @return {string}
  */
-export function encodeMacroURI(url): string {
+export function encodeMacroURI(url: string): string {
   let encoded = '';
   let from = 0;
-  for (const match of url.matchAll(MACRO)) {
+  const macro = new RegExp(MACRO);
+  let match: RegExpExecArray | null;
+  while ((match = macro.exec(url)) != null) {
     encoded += encodeURI(url.slice(from, match.index)) +
       '${' + match[1].replace(HTML_UNSAFE_CHARS, encodeURIComponent) + '}';
     from = match.index + match[0].length;
@@ -468,11 +472,11 @@ export function encodeMacroURI(url): string {
   return encoded + encodeURI(url.slice(from));
 }
 
-export function uniques<T>(value: T, index: number, arry: T[]) {
+export function uniques<T>(value: T, index: number, arry: T[]): boolean {
   return arry.indexOf(value) === index;
 }
 
-export function flatten<T>(a: T[], b: T | T[]) {
+export function flatten<T>(a: T[], b: T | T[]): T[] {
   return a.concat(b);
 }
 
@@ -738,7 +742,7 @@ export function getUserConfiguredParams(adUnits: Array<{ code: string; bids: Arr
     .map((bidderData) => bidderData.params || {});
 }
 
-export const compareCodeAndSlot = (slot: googletag.Slot, adUnitCode: string) => slot.getAdUnitPath() === adUnitCode || slot.getSlotElementId() === adUnitCode;
+export const compareCodeAndSlot = (slot: googletag.Slot, adUnitCode: string): boolean => slot.getAdUnitPath() === adUnitCode || slot.getSlotElementId() === adUnitCode;
 
 /**
  * Returns filter function to match adUnitCode in slot
@@ -837,16 +841,25 @@ export function formatQS(query: Record<string, any>): string {
     .join('&');
 }
 
-export function parseUrl(url: string, options?: Record<string, any>): {
+export interface ParsedUrl<S = Record<string, any>> {
   href: string;
   protocol: string;
   hostname: string;
   port: number;
   pathname: string;
-  search: any;
+  search: S;
   hash: string;
   host: string;
-} {
+}
+
+export interface ParseUrlOptions {
+  noDecodeWholeURL?: boolean;
+  decodeSearchAsString?: boolean;
+}
+
+export function parseUrl(url: string, options: ParseUrlOptions & { decodeSearchAsString: true }): ParsedUrl<string>;
+export function parseUrl(url: string, options?: ParseUrlOptions | Record<string, any>): ParsedUrl;
+export function parseUrl(url: string, options?: ParseUrlOptions): ParsedUrl<string | Record<string, any>> {
   const parsed = document.createElement('a');
   if (options && 'noDecodeWholeURL' in options && options.noDecodeWholeURL) {
     parsed.href = url;
@@ -867,7 +880,7 @@ export function parseUrl(url: string, options?: Record<string, any>): {
   };
 }
 
-export function buildUrl(obj: { protocol?: string; host?: string; hostname?: string; port?: number; pathname?: string; search?: Record<string, any>; hash?: string }): string {
+export function buildUrl(obj: Partial<Omit<ParsedUrl, 'search'>> & { search?: Record<string, any> }): string {
   return (obj.protocol || 'http') + '://' +
     (obj.host ||
       obj.hostname + (obj.port ? `:${obj.port}` : '')) +
@@ -1049,7 +1062,12 @@ export function safeJSONEncode(data: unknown): string {
  *        By default, the first argument is used as key.
  * @return {*}
  */
-export function memoize<T extends (...args: any[]) => any>(fn: T, key: (...args: any[]) => any = (arg) => arg): ((...args: Parameters<T>) => ReturnType<T>) & { clear: () => void; invalidate: (...args: any[]) => void } {
+export type Memoized<T extends AnyFunction> = ((...args: Parameters<T>) => ReturnType<T>) & {
+  clear: () => void;
+  invalidate: (...args: any[]) => void;
+};
+
+export function memoize<T extends AnyFunction>(fn: T, key: (...args: Parameters<T>) => unknown = (...args: any[]) => args[0]): Memoized<T> {
   const cache = new Map();
   const memoized = function (this: unknown, ...args: Parameters<T>): ReturnType<T> {
     const cacheKey = key.apply(this, args);
@@ -1057,7 +1075,7 @@ export function memoize<T extends (...args: any[]) => any>(fn: T, key: (...args:
       cache.set(cacheKey, fn.apply(this, args));
     }
     return cache.get(cacheKey);
-  } as ((...args: Parameters<T>) => ReturnType<T>) & { clear: () => void; invalidate: (...args: any[]) => void };
+  } as Memoized<T>;
   memoized.clear = cache.clear.bind(cache);
   memoized.invalidate = function (this: unknown, ...args: any[]) {
     cache.delete(key.apply(this, args));
