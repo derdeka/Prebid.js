@@ -7,6 +7,8 @@
 
 import { logError, parseQueryStringParameters, parseUrl } from '../src/utils.js';
 import { getRefererInfo } from '../src/refererDetection.js';
+import { activityParams } from '../src/activities/activityParams.js';
+import { MODULE_TYPE_UID } from '../src/activities/modules.js';
 import { ajax } from '../src/ajax.js';
 import { submodule } from '../src/hook.js';
 import { UID1_EIDS } from '../libraries/uid1Eids/uid1Eids.js';
@@ -50,11 +52,13 @@ export const unifiedIdSubmodule = {
    */
   getId(config, consentData) {
     const configParams = (config && config.params) || {};
-    if (!configParams || (typeof configParams.partner !== 'string' && typeof configParams.url !== 'string')) {
+    const hasValidPartner = typeof configParams.partner === 'string' && configParams.partner.trim() !== '';
+    const hasValidUrl = typeof configParams.url === 'string' && configParams.url.trim() !== '';
+    if (!hasValidPartner && !hasValidUrl) {
       logError('User ID - unifiedId submodule requires either partner or url to be defined');
       return;
     }
-    let url = configParams.url;
+    let url = hasValidUrl ? configParams.url : undefined;
     const customUrl = url && parseUrl(url, { noDecodeWholeURL: true });
     if (!url || customUrl.hostname === 'match.adsrvr.org') {
       const queryParams = { ttd_pid: configParams.partner, fmt: 'json' };
@@ -67,7 +71,7 @@ export const unifiedIdSubmodule = {
       if (!ridUrl.searchParams.has('gdpr_consent') && typeof gdprConsent?.consentString === 'string' && gdprConsent.consentString) {
         ridUrl.searchParams.set('gdpr_consent', gdprConsent.consentString);
       }
-      const domain = getRefererInfo().domain;
+      const domain = getRefererInfo(activityParams(MODULE_TYPE_UID, MODULE_NAME)).domain;
       if (!ridUrl.searchParams.has('domain') && domain) {
         ridUrl.searchParams.set('domain', domain);
       }

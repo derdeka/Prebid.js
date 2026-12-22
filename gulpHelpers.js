@@ -66,10 +66,16 @@ tokens.forEach((token) => {
   if (token.kind !== 'option') {
     return;
   }
-  const match = booleanSpellings.get(token.name);
+  // Newer Node versions may normalize token.name for --no-* flags, so
+  // match their original spelling. Reject malformed extra-dash prefixes.
+  const rawOption = typeof token.rawName === 'string' && /^--[^-]/.test(token.rawName)
+    ? token.rawName.slice(2)
+    : undefined;
+  const match = booleanSpellings.get(rawOption);
   if (!match || (match.negated && token.value !== undefined)) {
     return;
   }
+
   argv[match.option] = match.negated ? false : (token.value ?? true);
   if (token.name !== match.option) {
     delete argv[token.name];
@@ -108,6 +114,17 @@ function getParentModule(module) {
 module.exports = {
   getSourceFolders() {
     return SOURCE_FOLDERS
+  },
+  /** The files that decide how sources are turned into `dist/src`, as absolute paths. */
+  getBuildScripts() {
+    const list = (dir, pattern) => fs.readdirSync(path.join(__dirname, dir))
+      .filter(name => pattern.test(name))
+      .sort()
+      .map(name => path.join(__dirname, dir, name));
+    return [
+      ...list('.', /^(gulp.*\.js|babelConfig\.js|\.babelrc\.js|features\.json|tsconfig.*\.json)$/),
+      ...list('plugins', /\.js$/)
+    ];
   },
   getSourcePatterns() {
     return SOURCE_FOLDERS.flatMap(dir => [`./${dir}/**/*.js`, `./${dir}/**/*.mjs`, `./${dir}/**/*.ts`, `!./${dir}/**/*.d.ts`])

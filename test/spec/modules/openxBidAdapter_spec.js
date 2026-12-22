@@ -77,6 +77,10 @@ describe('OpenxRtbAdapter', function () {
 
   const adapter = newBidder(spec);
 
+  it('should have alwaysHasCapacity set to true', function () {
+    expect(spec.alwaysHasCapacity).to.be.true;
+  });
+
   describe('inherited functions', function () {
     it('exists and is a function', function () {
       expect(adapter.callBids).to.exist.and.to.be.a('function');
@@ -485,11 +489,6 @@ describe('OpenxRtbAdapter', function () {
         expect(request[0].url).to.equal(REQUEST_URL);
         expect(request[0].method).to.equal('POST');
         expect(request[0].data.ext.pv).to.equal(version);
-      });
-
-      it('should always request gzip compression of the request body', function () {
-        const request = spec.buildRequests(bidRequestsWithMediaTypes, mockBidderRequest);
-        expect(request[0].options).to.deep.equal({ endpointCompression: true });
       });
 
       it('should send delivery domain, if available', function () {

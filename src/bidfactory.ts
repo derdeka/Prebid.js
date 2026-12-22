@@ -88,6 +88,10 @@ export interface BidMeta {
    */
   networkId?: string | number;
   /**
+   * The original OpenRTB `seatbid.seat` (buyer or exchange seat) of the bid.
+   */
+  seat?: string;
+  /**
    * Deal metadata, set only for bids with a `dealId`.
    */
   deal?: DealMeta;
@@ -143,6 +147,11 @@ export interface BaseBidResponse {
    * View tracker URL supplied by the GAM creative.
    */
   viewUrl?: string;
+  /**
+   * Click URL supplied by the ad server creative (e.g. GAM).
+   * Does not imply that the creative uses the CLICKTHROUGH macro.
+   */
+  clickUrl?: string;
 }
 
 // <format>BidResponesProperties - adapter interpretResponse properties specific to the format.
