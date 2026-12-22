@@ -2,7 +2,7 @@ let outOfFocusStart: number | null = null; // enforce null otherwise it could be
 let timeOutOfFocus = 0;
 let suspendedTimeouts: Array<{ callback: () => void; startTime: number; setTimerId: (id: ReturnType<typeof setTimeout>) => void }> = [];
 
-function trackTimeOutOfFocus() {
+function trackTimeOutOfFocus(): void {
   if (document.hidden) {
     outOfFocusStart = Date.now();
   } else {

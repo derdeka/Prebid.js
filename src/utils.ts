@@ -316,7 +316,7 @@ export function _map<T, R>(object: T[] | Record<string, T>, callback: (value: T,
 * Inserts an element(elm) as targets child, by default as first child
 * @param {HTMLElement} elm
 * @param {HTMLElement} [doc]
-* @param {HTMLElement} [target]
+* @param {string} [target]
 * @param {Boolean} [asLastChildChild]
 * @return {HTML Element}
 */
@@ -464,9 +464,8 @@ const MACRO = /\$\{([^}#$&+,/:;=?@]+)\}/g;
 export function encodeMacroURI(url: string): string {
   let encoded = '';
   let from = 0;
-  const macro = new RegExp(MACRO);
-  let match: RegExpExecArray | null;
-  while ((match = macro.exec(url)) != null) {
+  // @ts-expect-error TODO matchAll requires at least ES2020 in tsconfig.json
+  for (const match of url.matchAll(MACRO)) {
     encoded += encodeURI(url.slice(from, match.index)) +
       '${' + match[1].replace(HTML_UNSAFE_CHARS, encodeURIComponent) + '}';
     from = match.index + match[0].length;
@@ -1007,6 +1006,8 @@ function mergeDeepHelper(target: any, source: any): void {
  * @returns {string}
  */
 export function cyrb53Hash(str: string, seed: number = 0): string {
+  // IE doesn't support imul
+  // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/imul#Polyfill
   const imul = function(opA: number, opB: number) {
     if (isFn(Math.imul)) {
       return Math.imul(opA, opB);
