@@ -268,9 +268,9 @@ export function getParameterByName(name: string): string {
 export function isEmpty(object: unknown): boolean {
   if (!object) return true;
   if (isArray(object) || isStr(object)) {
-    return !((object as { length: number }).length > 0);
+    return !(object.length > 0);
   }
-  return Object.keys(object as Record<string, unknown>).length <= 0;
+  return Object.keys(object).length <= 0;
 }
 
 /**
