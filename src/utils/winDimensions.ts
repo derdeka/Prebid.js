@@ -2,11 +2,24 @@ import { canAccessWindowTop, getWindowSelf, getWindowTop } from '../utils.js';
 import { CachedApiWrapper } from './cachedApiWrapper.js';
 import { endLayoutEpoch, onLayoutEpochEnd, startLayoutEpoch } from './layoutEpoch.js';
 
-const windowCaches = new WeakMap();
-const activeCaches = new Set();
+export type WinDimensions = {
+  innerHeight: number;
+  innerWidth: number;
+  scrollX: number;
+  scrollY: number;
+  screen: { width: number; height: number };
+  visualViewport: { width: number; height: number };
+  document: {
+    documentElement: { clientWidth: number; clientHeight: number; scrollTop: number; scrollLeft: number };
+    body: { scrollTop: number; scrollLeft: number; clientWidth: number; clientHeight: number };
+  };
+};
 
-function createDimensions(getWindow) {
-  const dimensions = new CachedApiWrapper(
+const windowCaches = new WeakMap<Window, CachedApiWrapper<Window, WinDimensions>>();
+const activeCaches = new Set<CachedApiWrapper<Window, WinDimensions>>();
+
+function createDimensions(getWindow: () => Window) {
+  const dimensions = new CachedApiWrapper<Window, WinDimensions>(
     () => {
       // called for every value read into the cache, including through an object obtained from
       // getWinDimensions() in an earlier epoch, so that each value is discarded when the epoch it was read in ends
@@ -72,9 +85,9 @@ onLayoutEpochEnd(() => {
  * Dimensions and scroll offsets of the top window (or of this window, if the top one is not accessible).
  * Pass a window to read that specific frame instead.
  * Values are cached for the current layout epoch, together with element rects from the
- * `boundingClientRect` library, so the two can be combined; see `layoutEpoch.js`.
+ * `boundingClientRect` library, so the two can be combined; see `layoutEpoch.ts`.
  */
-export function getWinDimensions(win) {
+export function getWinDimensions(win?: Window | null): WinDimensions {
   if (win == null) return internal.winDimensions.obj;
   if (!windowCaches.has(win)) {
     windowCaches.set(win, createDimensions(() => win));
@@ -86,7 +99,7 @@ export function resetWinDimensions() {
   endLayoutEpoch();
 }
 
-export function getScreenOrientation(win) {
+export function getScreenOrientation(win: Window): 'portrait' | 'landscape' | undefined {
   const fallbackWin = win ?? (canAccessWindowTop() ? getWindowTop() : getWindowSelf());
   const screenData = fallbackWin?.screen ?? getWindowSelf()?.screen ?? window?.screen;
   const width = Number(screenData?.width);
