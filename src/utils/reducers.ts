@@ -1,22 +1,23 @@
 import type { Bid } from '../bidfactory.ts';
 import { DEFAULT_PRIORITY, PRIORITY_INCREMENT } from './desirability.js';
 
-export type Compare<T> = (a: T, b: T) => number;
+export type CompareFunction<T> = (a: T, b: T) => number;
+export type KeyFunction<T, R> = (item: T) => R;
 
 export function simpleCompare<T>(a: T, b: T): number {
   if (a === b) return 0;
   return a < b ? -1 : 1;
 }
 
-export function keyCompare<T>(key: (item: T) => unknown = (item) => item): Compare<T> {
+export function keyCompare<T>(key: KeyFunction<T, any> = (item) => item): CompareFunction<T> {
   return (a, b) => simpleCompare(key(a), key(b));
 }
 
-export function reverseCompare<T>(compare: Compare<T> = simpleCompare): Compare<T> {
+export function reverseCompare<T>(compare: CompareFunction<T> = simpleCompare): CompareFunction<T> {
   return (a, b) => -compare(a, b) || 0;
 }
 
-export function tiebreakCompare<T>(...compares: Array<Compare<T>>): Compare<T> {
+export function tiebreakCompare<T>(...compares: Array<CompareFunction<T>>): CompareFunction<T> {
   return function (a, b) {
     for (const cmp of compares) {
       const val = cmp(a, b);
@@ -26,11 +27,11 @@ export function tiebreakCompare<T>(...compares: Array<Compare<T>>): Compare<T> {
   };
 }
 
-export function minimum<T>(compare: Compare<T> = simpleCompare): (min: T, item: T) => T {
+export function minimum<T>(compare: CompareFunction<T> = simpleCompare): (min: T, item: T) => T {
   return (min, item) => compare(item, min) < 0 ? item : min;
 }
 
-export function maximum<T>(compare: Compare<T> = simpleCompare): (min: T, item: T) => T {
+export function maximum<T>(compare: CompareFunction<T> = simpleCompare): (min: T, item: T) => T {
   return minimum(reverseCompare(compare));
 }
 
@@ -40,14 +41,18 @@ const timestampCompare = keyCompare<Bid>((bid) => bid.responseTimestamp);
 // This function will get highest cpm value bid, in case of tie it will return the bid with lowest timeToRespond
 export const getHighestCpm = maximum(tiebreakCompare(cpmCompare, reverseCompare(keyCompare<Bid>((bid) => bid.timeToRespond))));
 
-export function priorityCompare(left: any, right: any): number {
+interface WithOptionalPriority { priority?: number };
+
+export function priorityCompare(left: WithOptionalPriority, right: WithOptionalPriority): number {
   const a = left.priority ?? DEFAULT_PRIORITY;
   const b = right.priority ?? DEFAULT_PRIORITY;
   if (a === b) return 0;
   return a < b ? -PRIORITY_INCREMENT : PRIORITY_INCREMENT;
 }
 
-export function dealsFirst(a: any, b: any): number {
+interface WithAdserverTargetingHbDeal { adserverTargeting: { hb_deal?: string } }
+
+export function dealsFirst(a: WithAdserverTargetingHbDeal, b: WithAdserverTargetingHbDeal): number {
   if (a.adserverTargeting.hb_deal !== undefined && b.adserverTargeting.hb_deal === undefined) {
     return -1;
   }
