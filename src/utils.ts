@@ -294,8 +294,10 @@ export function _each<T>(object: T[] | Record<string, T>, fn: (value: T, key: an
   Object.entries(object || {}).forEach(([k, v]) => fn.call(this, v, k));
 }
 
-export function contains(a: unknown, obj: unknown): boolean {
-  return isFn((a as { includes?: unknown })?.includes) && (a as { includes: (o: unknown) => boolean }).includes(obj);
+export function contains(a: string | null | undefined, obj: string): boolean;
+export function contains<T>(a: readonly T[] | null | undefined, obj: T): boolean;
+export function contains(a: any, obj: unknown): boolean {
+  return isFn(a?.includes) && a.includes(obj);
 }
 
 /**
