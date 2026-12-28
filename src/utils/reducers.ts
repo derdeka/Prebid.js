@@ -41,7 +41,7 @@ const timestampCompare = keyCompare<Bid>((bid) => bid.responseTimestamp);
 // This function will get highest cpm value bid, in case of tie it will return the bid with lowest timeToRespond
 export const getHighestCpm = maximum(tiebreakCompare(cpmCompare, reverseCompare(keyCompare<Bid>((bid) => bid.timeToRespond))));
 
-interface WithOptionalPriority { priority?: number };
+export interface WithOptionalPriority { priority?: number };
 
 export function priorityCompare(left: WithOptionalPriority, right: WithOptionalPriority): number {
   const a = left.priority ?? DEFAULT_PRIORITY;
@@ -50,7 +50,7 @@ export function priorityCompare(left: WithOptionalPriority, right: WithOptionalP
   return a < b ? -PRIORITY_INCREMENT : PRIORITY_INCREMENT;
 }
 
-interface WithAdserverTargetingHbDeal { adserverTargeting: { hb_deal?: string } }
+export interface WithAdserverTargetingHbDeal { adserverTargeting: { hb_deal?: string } }
 
 export function dealsFirst(a: WithAdserverTargetingHbDeal, b: WithAdserverTargetingHbDeal): number {
   if (a.adserverTargeting.hb_deal !== undefined && b.adserverTargeting.hb_deal === undefined) {

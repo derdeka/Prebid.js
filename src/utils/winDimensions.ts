@@ -1,5 +1,5 @@
 import { canAccessWindowTop, getWindowSelf, getWindowTop } from '../utils.js';
-import { CachedApiWrapper } from './cachedApiWrapper.js';
+import { CachedApiWrapper } from './cachedApiWrapper.ts';
 import { endLayoutEpoch, onLayoutEpochEnd, startLayoutEpoch } from './layoutEpoch.js';
 
 export type WinDimensions = {
@@ -7,11 +7,35 @@ export type WinDimensions = {
   innerWidth: number;
   scrollX: number;
   scrollY: number;
-  screen: { width: number; height: number };
-  visualViewport: { width: number; height: number };
+  screen: {
+    width: number;
+    height: number;
+  };
+  visualViewport: {
+    width: number | undefined;
+    height: number | undefined;
+  };
   document: {
-    documentElement: { clientWidth: number; clientHeight: number; scrollTop: number; scrollLeft: number };
-    body: { scrollTop: number; scrollLeft: number; clientWidth: number; clientHeight: number };
+    documentElement: {
+      offsetWidth: number;
+      offsetHeight: number;
+      scrollWidth: number;
+      scrollHeight: number;
+      clientWidth: number;
+      clientHeight: number;
+      scrollTop: number;
+      scrollLeft: number;
+    };
+    body: {
+      offsetWidth: number;
+      offsetHeight: number;
+      scrollWidth: number;
+      scrollHeight: number;
+      clientWidth: number;
+      clientHeight: number;
+      scrollTop: number;
+      scrollLeft: number;
+    };
   };
 };
 
@@ -99,7 +123,7 @@ export function resetWinDimensions() {
   endLayoutEpoch();
 }
 
-export function getScreenOrientation(win: Window): 'portrait' | 'landscape' | undefined {
+export function getScreenOrientation(win?: Window | null): 'portrait' | 'landscape' | undefined {
   const fallbackWin = win ?? (canAccessWindowTop() ? getWindowTop() : getWindowSelf());
   const screenData = fallbackWin?.screen ?? getWindowSelf()?.screen ?? window?.screen;
   const width = Number(screenData?.width);

@@ -881,7 +881,8 @@ export function getPreparedBidForAuction(bid: Partial<Bid>, { index = auctionMan
   // a publisher can also define a renderer for a mediaType
   const bidObjectMediaType = bid.mediaType;
   const mediaTypes = index.getMediaTypes(bid);
-  const bidMediaType: any = mediaTypes && mediaTypes[bidObjectMediaType];
+  // TODO: NativeMediaType does not extend BaseMediaType, so it declares no renderer/safeRenderer; decide whether native supports them and type it
+  const bidMediaType = mediaTypes && mediaTypes[bidObjectMediaType] as Record<string, any> | undefined;
 
   installRenderer('safeRenderer', bid, adUnit, () => getRendererDef('safeRenderer', bid.safeRenderer == null, bidRequest, bidMediaType, adUnit));
   installRenderer('renderer', bid, adUnit, () => {

@@ -22,6 +22,8 @@ import {
 } from './utils.js';
 import {
   type CompareFunction,
+  type WithAdserverTargetingHbDeal,
+  type WithOptionalPriority,
   dealsFirst,
   getHighestCpm,
   getHighestDesirability,
@@ -109,7 +111,7 @@ export const getHighestCpmBidsFromBidPool = hook('sync', function(bidsReceived, 
  *    "hb_pb": "2"
  *  }]
  */
-export function sortByDealAndPriceBucketOrDesirability<T extends { priority?: number; adserverTargeting: { hb_deal?: string } }>(fallback: CompareFunction<any> = sortByHighestCpm): CompareFunction<T> {
+export function sortByDealAndPriceBucketOrDesirability<T extends WithOptionalPriority & WithAdserverTargetingHbDeal>(fallback: CompareFunction<any> = sortByHighestCpm): CompareFunction<T> {
   return tiebreakCompare<T>(reverseCompare(priorityCompare), dealsFirst, fallback);
 }
 
@@ -138,7 +140,7 @@ export function getGPTSlotsForAdUnits(adUnitCodes: AdUnitCode[], getSlots = () =
   */
 export function getAdUnitBidLimitMap(adUnitCodes: AdUnitCode[], bidLimit: number): ByAdUnit<number> | number {
   if (!config.getConfig('enableSendAllBids')) return 0;
-  const bidLimitConfigValue = config.getConfig('sendBidsControl.bidLimit');
+  const bidLimitConfigValue = config.getConfig('sendBidsControl.bidLimit') as number | undefined;
   const adUnitCodesSet = new Set(adUnitCodes);
 
   const result: ByAdUnit<number> = {};

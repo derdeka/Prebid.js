@@ -1,4 +1,4 @@
-export function scrubIPv4(ip?: string | null): string | null {
+export function scrubIPv4(ip: string | null): string | null {
   if (!ip) {
     return null;
   }
@@ -22,7 +22,7 @@ export function scrubIPv4(ip?: string | null): string | null {
   return maskedIP.join('.');
 }
 
-export function scrubIPv6(ip?: string | null): string | null {
+export function scrubIPv6(ip: string | null): string | null {
   if (!ip) {
     return null;
   }
