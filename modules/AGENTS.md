@@ -32,7 +32,7 @@ Don't change this file to get a code change through; see
 - Always define types for the public interface of an adapter, e.g. each bidder parameter.
 
 ## Review guidelines
-- If a module change requires a new parameter or invalidates previously valid parameter values (e.g. stricter typing or range checks on existing params), flag it as a breaking change and hold it for a major release version. An exception may be made when a reviewer independently validates that a module has no users, which can happen shortly after release; a module maintainer's assertion alone is not enough. Replacing a defunct bidder's adapter with a no-op stub also does not break a working configuration.
+- If a module change requires a new parameter or makes previously valid parameter values fail at runtime (e.g. new range checks or validation on existing params), flag it as a breaking change and hold it for a major release version. An exception may be made when a reviewer independently validates that a module has no users, which can happen shortly after release; a module maintainer's assertion alone is not enough. Replacing a defunct bidder's adapter with a no-op stub also does not break a working configuration. Adding or tightening TypeScript types for params is welcome in any release and isn't breaking on its own: it changes no runtime behaviour, and a publisher whose build newly reports a type error can fix it at compile time.
 - Use the module rules at https://docs.prebid.org/dev-docs/module-rules.html.
 - Discourage `application/json` calls: they cause preflight `OPTIONS` calls, which add delay that `text/plain` avoids.
 - Make sure people are importing from libraries and our methods whenever possible, e.g. on viewability or accessing navigator.
@@ -221,6 +221,7 @@ example, the guide's examples import `config`), follow this section: it reflects
 - **Batch and defer.** Send batches with `keepalive` or `sendBeacon`, not a request per event; opt in to
   `flushOnPageHide` only if `track` is cheap and synchronous.
 - **Collect only what the reporting needs**, and keep payload shapes stable once published.
+- **Analytics observes the auction; it must not supply inputs to it.** Analytics Rule 1 prohibits bidding or supplying auction parameters; RTD Rule 3 reserves privacy-sensitive user information (including IDs) supplied to the auction for User ID modules, and User ID Rule 2 reserves analytics reporting for analytics adapters. Check indirect paths as well as direct writes to bid requests: shared storage, globals, targeting and cross-module calls. Do not implement advertising identity establishment or persistence in analytics as an alternative to the User ID framework. Reading an already authorized ID for permitted reporting or using an event correlation ID confined to analytics is not the same as establishing an advertising identity.
 
 ## Worked examples
 
