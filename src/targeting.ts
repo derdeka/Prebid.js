@@ -21,6 +21,7 @@ import {
   uniques,
 } from './utils.js';
 import {
+  type CompareFunction,
   dealsFirst,
   getHighestCpm,
   getHighestDesirability,
@@ -108,8 +109,8 @@ export const getHighestCpmBidsFromBidPool = hook('sync', function(bidsReceived, 
  *    "hb_pb": "2"
  *  }]
  */
-export function sortByDealAndPriceBucketOrDesirability(fallback = sortByHighestCpm) {
-  return tiebreakCompare(reverseCompare(priorityCompare), dealsFirst, fallback);
+export function sortByDealAndPriceBucketOrDesirability<T extends { priority?: number; adserverTargeting: { hb_deal?: string } }>(fallback: CompareFunction<any> = sortByHighestCpm): CompareFunction<T> {
+  return tiebreakCompare<T>(reverseCompare(priorityCompare), dealsFirst, fallback);
 }
 
 /**
@@ -143,7 +144,7 @@ export function getAdUnitBidLimitMap(adUnitCodes: AdUnitCode[], bidLimit: number
   const result: ByAdUnit<number> = {};
   for (const au of auctionManager.getAdUnits()) {
     if (adUnitCodesSet.has(au.code)) {
-      result[au.code] = au?.bidLimit || bidLimit || bidLimitConfigValue;
+      result[au.code] = (au as { bidLimit?: number })?.bidLimit || bidLimit || bidLimitConfigValue as number;
     }
   }
 

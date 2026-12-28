@@ -881,7 +881,7 @@ export function getPreparedBidForAuction(bid: Partial<Bid>, { index = auctionMan
   // a publisher can also define a renderer for a mediaType
   const bidObjectMediaType = bid.mediaType;
   const mediaTypes = index.getMediaTypes(bid);
-  const bidMediaType = mediaTypes && mediaTypes[bidObjectMediaType];
+  const bidMediaType: any = mediaTypes && mediaTypes[bidObjectMediaType];
 
   installRenderer('safeRenderer', bid, adUnit, () => getRendererDef('safeRenderer', bid.safeRenderer == null, bidRequest, bidMediaType, adUnit));
   installRenderer('renderer', bid, adUnit, () => {
@@ -1132,7 +1132,7 @@ function defaultAdserverTargeting() {
  * @param {string} bidderCode
  * @returns {*}
  */
-export function getStandardBidderSettings(mediaType, bidderCode) {
+export function getStandardBidderSettings(mediaType?, bidderCode?) {
   const standardSettings = Object.assign({}, bidderSettings.settingsFor(null));
   if (!standardSettings[JSON_MAPPING.ADSERVER_TARGETING]) {
     standardSettings[JSON_MAPPING.ADSERVER_TARGETING] = defaultAdserverTargeting();
