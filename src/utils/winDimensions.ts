@@ -109,7 +109,7 @@ onLayoutEpochEnd(() => {
  * Dimensions and scroll offsets of the top window (or of this window, if the top one is not accessible).
  * Pass a window to read that specific frame instead.
  * Values are cached for the current layout epoch, together with element rects from the
- * `boundingClientRect` library, so the two can be combined; see `layoutEpoch.js`.
+ * `boundingClientRect` library, so the two can be combined; see `layoutEpoch.ts`.
  */
 export function getWinDimensions(win?: Window | null): WinDimensions {
   if (win == null) return internal.winDimensions.obj;
